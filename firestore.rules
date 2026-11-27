@@ -1,0 +1,521 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'jodiazsanchez69@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidFicha(data, fichaCode) {
+      return data.keys().hasAll([
+        'code',
+        'programName',
+        'centerName',
+        'instructorUid',
+        'instructorName',
+        'status',
+        'activeDilemmaId',
+        'criterionRevealed',
+        'pulsePrompt',
+        'evaluationOpen',
+        'himnoVideoUrl',
+        'institutionalVideoUrl',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'code',
+        'programName',
+        'centerName',
+        'instructorUid',
+        'instructorName',
+        'status',
+        'activeDilemmaId',
+        'criterionRevealed',
+        'pulsePrompt',
+        'evaluationOpen',
+        'himnoVideoUrl',
+        'institutionalVideoUrl',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.code == fichaCode &&
+      isValidId(data.code) &&
+      isValidString(data.programName, 2, 160) &&
+      isValidString(data.centerName, 2, 160) &&
+      isValidId(data.instructorUid) &&
+      isValidString(data.instructorName, 2, 120) &&
+      data.status in ['active', 'archived'] &&
+      data.activeDilemmaId is string && data.activeDilemmaId.size() <= 64 &&
+      data.criterionRevealed is bool &&
+      isValidString(data.pulsePrompt, 3, 240) &&
+      data.evaluationOpen is bool &&
+      data.himnoVideoUrl is string && data.himnoVideoUrl.size() <= 300 &&
+      data.institutionalVideoUrl is string && data.institutionalVideoUrl.size() <= 300 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAprendiz(data, fichaCode, aprendizId) {
+      return data.keys().hasAll([
+        'aprendizId',
+        'fichaId',
+        'instructorUid',
+        'nombre',
+        'documento',
+        'completedSimulatorIds',
+        'createdAt',
+        'lastAccessAt'
+      ]) && data.keys().hasOnly([
+        'aprendizId',
+        'fichaId',
+        'instructorUid',
+        'nombre',
+        'documento',
+        'completedSimulatorIds',
+        'createdAt',
+        'lastAccessAt'
+      ]) &&
+      data.aprendizId == aprendizId &&
+      data.fichaId == fichaCode &&
+      isValidId(data.instructorUid) &&
+      isValidString(data.nombre, 2, 120) &&
+      isValidString(data.documento, 4, 30) &&
+      data.completedSimulatorIds is list &&
+      data.completedSimulatorIds.size() <= 20 &&
+      (data.completedSimulatorIds.size() == 0 || data.completedSimulatorIds[0] is string) &&
+      data.createdAt is timestamp &&
+      data.lastAccessAt is timestamp;
+    }
+
+    function isValidRegistroEntrada(data, fichaCode, registroId) {
+      return data.keys().hasAll([
+        'registroId',
+        'aprendizId',
+        'fichaId',
+        'instructorUid',
+        'nombre',
+        'documento',
+        'origin',
+        'enteredAt'
+      ]) && data.keys().hasOnly([
+        'registroId',
+        'aprendizId',
+        'fichaId',
+        'instructorUid',
+        'nombre',
+        'documento',
+        'origin',
+        'enteredAt'
+      ]) &&
+      data.registroId == registroId &&
+      isValidId(data.aprendizId) &&
+      data.fichaId == fichaCode &&
+      isValidId(data.instructorUid) &&
+      isValidString(data.nombre, 2, 120) &&
+      isValidString(data.documento, 4, 30) &&
+      data.origin in ['modal', 'evaluacion', 'enlace_ficha'] &&
+      data.enteredAt is timestamp;
+    }
+
+    function isValidCheckin(data, fichaCode, participantId) {
+      return data.keys().hasAll([
+        'participantId',
+        'fichaCode',
+        'instructorUid',
+        'name',
+        'documentId',
+        'completedSimulatorIds',
+        'enteredAt',
+        'lastActiveAt'
+      ]) && data.keys().hasOnly([
+        'participantId',
+        'fichaCode',
+        'instructorUid',
+        'name',
+        'documentId',
+        'completedSimulatorIds',
+        'enteredAt',
+        'lastActiveAt'
+      ]) &&
+      data.participantId == participantId &&
+      data.fichaCode == fichaCode &&
+      isValidId(data.instructorUid) &&
+      isValidString(data.name, 2, 120) &&
+      isValidString(data.documentId, 4, 30) &&
+      data.completedSimulatorIds is list &&
+      data.completedSimulatorIds.size() <= 20 &&
+      (data.completedSimulatorIds.size() == 0 || data.completedSimulatorIds[0] is string) &&
+      data.enteredAt is timestamp &&
+      data.lastActiveAt is timestamp;
+    }
+
+    function isValidEvaluation(data, fichaCode, attemptId) {
+      return data.keys().hasAll([
+        'attemptId',
+        'participantId',
+        'fichaCode',
+        'instructorUid',
+        'name',
+        'documentId',
+        'answers',
+        'score',
+        'totalQuestions',
+        'percentage',
+        'basePoints',
+        'speedBonus',
+        'streakBonus',
+        'totalPoints',
+        'maxStreak',
+        'badges',
+        'competencyBreakdown',
+        'durationSec',
+        'submittedAt'
+      ]) && data.keys().hasOnly([
+        'attemptId',
+        'participantId',
+        'fichaCode',
+        'instructorUid',
+        'name',
+        'documentId',
+        'answers',
+        'score',
+        'totalQuestions',
+        'percentage',
+        'basePoints',
+        'speedBonus',
+        'streakBonus',
+        'totalPoints',
+        'maxStreak',
+        'badges',
+        'competencyBreakdown',
+        'durationSec',
+        'submittedAt'
+      ]) &&
+      data.attemptId == attemptId &&
+      isValidId(data.participantId) &&
+      data.fichaCode == fichaCode &&
+      isValidId(data.instructorUid) &&
+      isValidString(data.name, 2, 120) &&
+      isValidString(data.documentId, 4, 30) &&
+      data.answers is list && data.answers.size() == 10 &&
+      data.answers[0] is number &&
+      data.score is number && data.score >= 0 && data.score <= 10 &&
+      data.totalQuestions is number && data.totalQuestions == 10 &&
+      data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+      data.basePoints is number && data.basePoints >= 0 && data.basePoints <= 1000 &&
+      data.speedBonus is number && data.speedBonus >= 0 && data.speedBonus <= 500 &&
+      data.streakBonus is number && data.streakBonus >= 0 && data.streakBonus <= 500 &&
+      data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 2500 &&
+      data.maxStreak is number && data.maxStreak >= 0 && data.maxStreak <= 10 &&
+      data.badges is list && data.badges.size() <= 10 &&
+      (data.badges.size() == 0 || data.badges[0] is string) &&
+      data.competencyBreakdown is map &&
+      data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 7200 &&
+      data.submittedAt is timestamp;
+    }
+
+    function isValidLeaderboard(data, fichaCode, participantId) {
+      return data.keys().hasAll([
+        'participantId',
+        'fichaCode',
+        'instructorUid',
+        'displayName',
+        'totalPoints',
+        'percentage',
+        'score',
+        'maxStreak',
+        'badges',
+        'durationSec',
+        'submittedAt'
+      ]) && data.keys().hasOnly([
+        'participantId',
+        'fichaCode',
+        'instructorUid',
+        'displayName',
+        'totalPoints',
+        'percentage',
+        'score',
+        'maxStreak',
+        'badges',
+        'durationSec',
+        'submittedAt'
+      ]) &&
+      data.participantId == participantId &&
+      data.fichaCode == fichaCode &&
+      isValidId(data.instructorUid) &&
+      isValidString(data.displayName, 2, 120) &&
+      data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 2500 &&
+      data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+      data.score is number && data.score >= 0 && data.score <= 10 &&
+      data.maxStreak is number && data.maxStreak >= 0 && data.maxStreak <= 10 &&
+      data.badges is list && data.badges.size() <= 10 &&
+      (data.badges.size() == 0 || data.badges[0] is string) &&
+      data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 7200 &&
+      data.submittedAt is timestamp;
+    }
+
+    function isValidVote(data, fichaCode, voteId) {
+      return data.keys().hasAll([
+        'participantId',
+        'fichaCode',
+        'dilemmaId',
+        'displayName',
+        'optionIndex',
+        'votedAt'
+      ]) && data.keys().hasOnly([
+        'participantId',
+        'fichaCode',
+        'dilemmaId',
+        'displayName',
+        'optionIndex',
+        'votedAt'
+      ]) &&
+      isValidId(voteId) &&
+      isValidId(data.participantId) &&
+      data.fichaCode == fichaCode &&
+      isValidId(data.dilemmaId) &&
+      isValidString(data.displayName, 2, 120) &&
+      data.optionIndex is number && data.optionIndex >= 0 && data.optionIndex <= 5 &&
+      data.votedAt is timestamp;
+    }
+
+    function isValidReflection(data, fichaCode, reflectionId) {
+      return data.keys().hasAll([
+        'participantId',
+        'fichaCode',
+        'displayName',
+        'axis',
+        'text',
+        'createdAt'
+      ]) && data.keys().hasOnly([
+        'participantId',
+        'fichaCode',
+        'displayName',
+        'axis',
+        'text',
+        'createdAt'
+      ]) &&
+      isValidId(reflectionId) &&
+      isValidId(data.participantId) &&
+      data.fichaCode == fichaCode &&
+      isValidString(data.displayName, 2, 120) &&
+      isValidString(data.axis, 2, 80) &&
+      isValidString(data.text, 2, 240) &&
+      data.createdAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /fichas/{fichaCode} {
+      allow get: if isValidId(fichaCode);
+      allow list: if isVerified() && (existing().instructorUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(fichaCode) &&
+        isValidFicha(incoming(), fichaCode) &&
+        incoming().instructorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(fichaCode) &&
+        isValidFicha(incoming(), fichaCode) &&
+        (existing().instructorUid == request.auth.uid || isAdmin()) &&
+        incoming().code == existing().code &&
+        incoming().instructorUid == existing().instructorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'programName',
+          'centerName',
+          'instructorName',
+          'status',
+          'activeDilemmaId',
+          'criterionRevealed',
+          'pulsePrompt',
+          'evaluationOpen',
+          'himnoVideoUrl',
+          'institutionalVideoUrl',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(fichaCode) && (existing().instructorUid == request.auth.uid || isAdmin());
+
+      match /aprendices/{aprendizId} {
+        allow get: if isVerified() && isValidId(fichaCode) && isValidId(aprendizId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+        allow list: if isVerified() && (existing().instructorUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(fichaCode) && isValidId(aprendizId) &&
+          isValidAprendiz(incoming(), fichaCode, aprendizId) &&
+          incoming().createdAt == request.time &&
+          incoming().lastAccessAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode)) &&
+          incoming().instructorUid == get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid;
+        allow update: if isValidId(fichaCode) && isValidId(aprendizId) &&
+          isValidAprendiz(incoming(), fichaCode, aprendizId) &&
+          incoming().aprendizId == existing().aprendizId &&
+          incoming().fichaId == existing().fichaId &&
+          incoming().instructorUid == existing().instructorUid &&
+          incoming().documento == existing().documento &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().lastAccessAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nombre',
+            'completedSimulatorIds',
+            'lastAccessAt'
+          ]);
+        allow delete: if isVerified() && isValidId(fichaCode) && isValidId(aprendizId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /registrosEntrada/{registroId} {
+        allow get: if isVerified() && isValidId(fichaCode) && isValidId(registroId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+        allow list: if isVerified() && (existing().instructorUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(fichaCode) && isValidId(registroId) &&
+          isValidRegistroEntrada(incoming(), fichaCode, registroId) &&
+          incoming().enteredAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode)) &&
+          incoming().instructorUid == get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(fichaCode) && isValidId(registroId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /checkins/{participantId} {
+        allow get: if isVerified() && isValidId(fichaCode) && isValidId(participantId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+        allow list: if isVerified() && (existing().instructorUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(fichaCode) && isValidId(participantId) &&
+          isValidCheckin(incoming(), fichaCode, participantId) &&
+          incoming().enteredAt == request.time &&
+          incoming().lastActiveAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode)) &&
+          incoming().instructorUid == get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid;
+        allow update: if isValidId(fichaCode) && isValidId(participantId) &&
+          isValidCheckin(incoming(), fichaCode, participantId) &&
+          incoming().participantId == existing().participantId &&
+          incoming().fichaCode == existing().fichaCode &&
+          incoming().instructorUid == existing().instructorUid &&
+          incoming().documentId == existing().documentId &&
+          incoming().enteredAt == existing().enteredAt &&
+          incoming().lastActiveAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'completedSimulatorIds',
+            'lastActiveAt'
+          ]);
+        allow delete: if isVerified() && isValidId(fichaCode) && isValidId(participantId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /evaluations/{attemptId} {
+        allow get: if isVerified() && isValidId(fichaCode) && isValidId(attemptId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+        allow list: if isVerified() && (existing().instructorUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(fichaCode) && isValidId(attemptId) &&
+          isValidEvaluation(incoming(), fichaCode, attemptId) &&
+          incoming().submittedAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode)) &&
+          incoming().instructorUid == get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid &&
+          get(/databases/$(database)/documents/fichas/$(fichaCode)).data.evaluationOpen == true;
+        allow update, delete: if isVerified() && isValidId(fichaCode) && isValidId(attemptId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /leaderboard/{participantId} {
+        allow get: if isValidId(fichaCode) && isValidId(participantId);
+        allow list: if existing().fichaCode == fichaCode;
+        allow create: if isValidId(fichaCode) && isValidId(participantId) &&
+          isValidLeaderboard(incoming(), fichaCode, participantId) &&
+          incoming().submittedAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode)) &&
+          incoming().instructorUid == get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid &&
+          get(/databases/$(database)/documents/fichas/$(fichaCode)).data.evaluationOpen == true;
+        allow update: if isValidId(fichaCode) && isValidId(participantId) &&
+          isValidLeaderboard(incoming(), fichaCode, participantId) &&
+          incoming().participantId == existing().participantId &&
+          incoming().fichaCode == existing().fichaCode &&
+          incoming().instructorUid == existing().instructorUid &&
+          incoming().submittedAt == request.time &&
+          get(/databases/$(database)/documents/fichas/$(fichaCode)).data.evaluationOpen == true &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'totalPoints',
+            'percentage',
+            'score',
+            'maxStreak',
+            'badges',
+            'durationSec',
+            'submittedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(fichaCode) && isValidId(participantId) &&
+          (existing().instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /votes/{voteId} {
+        allow get: if isValidId(fichaCode) && isValidId(voteId);
+        allow list: if existing().fichaCode == fichaCode;
+        allow create: if isValidId(fichaCode) && isValidId(voteId) &&
+          isValidVote(incoming(), fichaCode, voteId) &&
+          incoming().votedAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode));
+        allow update: if isValidId(fichaCode) && isValidId(voteId) &&
+          isValidVote(incoming(), fichaCode, voteId) &&
+          incoming().participantId == existing().participantId &&
+          incoming().fichaCode == existing().fichaCode &&
+          incoming().dilemmaId == existing().dilemmaId &&
+          incoming().votedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'optionIndex',
+            'votedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(fichaCode) && isValidId(voteId) &&
+          (get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid == request.auth.uid || isAdmin());
+      }
+
+      match /reflections/{reflectionId} {
+        allow get: if isValidId(fichaCode) && isValidId(reflectionId);
+        allow list: if existing().fichaCode == fichaCode;
+        allow create: if isValidId(fichaCode) && isValidId(reflectionId) &&
+          isValidReflection(incoming(), fichaCode, reflectionId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/fichas/$(fichaCode));
+        allow update, delete: if isVerified() && isValidId(fichaCode) && isValidId(reflectionId) &&
+          (get(/databases/$(database)/documents/fichas/$(fichaCode)).data.instructorUid == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

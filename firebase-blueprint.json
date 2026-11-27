@@ -1,0 +1,568 @@
+{
+  "entities": {
+    "Ficha": {
+      "title": "Ficha",
+      "description": "Grupo o cohorte de formación SENA administrada por un instructor.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Código identificador de la ficha de formación."
+        },
+        "programName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Nombre del programa de formación SENA."
+        },
+        "centerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Centro de formación SENA."
+        },
+        "instructorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID de Firebase Auth del instructor propietario de la ficha."
+        },
+        "instructorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nombre del instructor."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Estado operativo de la ficha."
+        },
+        "activeDilemmaId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Identificador del dilema de sensibilización activo en vivo."
+        },
+        "criterionRevealed": {
+          "type": "boolean",
+          "description": "Indica si el criterio institucional fue revelado a los aprendices."
+        },
+        "pulsePrompt": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240,
+          "description": "Pregunta disparadora para el muro de compromisos."
+        },
+        "evaluationOpen": {
+          "type": "boolean",
+          "description": "Habilita o pausa la presentación de la evaluación gamificada."
+        },
+        "himnoVideoUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Enlace o ID de YouTube del Himno del SENA."
+        },
+        "institutionalVideoUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Enlace o ID de YouTube de la Presentación Institucional SENA."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última actualización."
+        }
+      },
+      "required": [
+        "code",
+        "programName",
+        "centerName",
+        "instructorUid",
+        "instructorName",
+        "status",
+        "activeDilemmaId",
+        "criterionRevealed",
+        "pulsePrompt",
+        "evaluationOpen",
+        "himnoVideoUrl",
+        "institutionalVideoUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApprenticeCheckin": {
+      "title": "ApprenticeCheckin",
+      "description": "Registro persistente de ingreso de un aprendiz a una ficha (contiene documento como PII restringida al instructor).",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instructorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "completedSimulatorIds": {
+          "type": "array",
+          "description": "Identificadores de casos completados en el simulador (máximo 20)."
+        },
+        "enteredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantId",
+        "fichaCode",
+        "instructorUid",
+        "name",
+        "documentId",
+        "completedSimulatorIds",
+        "enteredAt",
+        "lastActiveAt"
+      ]
+    },
+    "EvaluationAttempt": {
+      "title": "EvaluationAttempt",
+      "description": "Registro diagnóstico y gamificado de evaluación presentado por un aprendiz.",
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instructorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "answers": {
+          "type": "array"
+        },
+        "score": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "percentage": {
+          "type": "number"
+        },
+        "basePoints": {
+          "type": "number"
+        },
+        "speedBonus": {
+          "type": "number"
+        },
+        "streakBonus": {
+          "type": "number"
+        },
+        "totalPoints": {
+          "type": "number"
+        },
+        "maxStreak": {
+          "type": "number"
+        },
+        "badges": {
+          "type": "array"
+        },
+        "competencyBreakdown": {
+          "type": "object"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "attemptId",
+        "participantId",
+        "fichaCode",
+        "instructorUid",
+        "name",
+        "documentId",
+        "answers",
+        "score",
+        "totalQuestions",
+        "percentage",
+        "basePoints",
+        "speedBonus",
+        "streakBonus",
+        "totalPoints",
+        "maxStreak",
+        "badges",
+        "competencyBreakdown",
+        "durationSec",
+        "submittedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Proyección pública sin PII para el podio gamificado en vivo por ficha.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instructorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "totalPoints": {
+          "type": "number"
+        },
+        "percentage": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxStreak": {
+          "type": "number"
+        },
+        "badges": {
+          "type": "array"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantId",
+        "fichaCode",
+        "instructorUid",
+        "displayName",
+        "totalPoints",
+        "percentage",
+        "score",
+        "maxStreak",
+        "badges",
+        "durationSec",
+        "submittedAt"
+      ]
+    },
+    "LiveVote": {
+      "title": "LiveVote",
+      "description": "Voto de un aprendiz en un dilema de sensibilización en vivo.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dilemmaId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "optionIndex": {
+          "type": "number"
+        },
+        "votedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantId",
+        "fichaCode",
+        "dilemmaId",
+        "displayName",
+        "optionIndex",
+        "votedAt"
+      ]
+    },
+    "LiveReflection": {
+      "title": "LiveReflection",
+      "description": "Compromiso o reflexión enviada al muro en tiempo real.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "axis": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantId",
+        "fichaCode",
+        "displayName",
+        "axis",
+        "text",
+        "createdAt"
+      ]
+    },
+    "Aprendiz": {
+      "title": "Aprendiz",
+      "description": "Ficha individual del aprendiz matriculado en una ficha SENA (vinculada por fichaId).",
+      "type": "object",
+      "properties": {
+        "aprendizId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instructorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "documento": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "completedSimulatorIds": {
+          "type": "array",
+          "description": "Casos completados en el simulador del reglamento (máximo 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastAccessAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "aprendizId",
+        "fichaId",
+        "instructorUid",
+        "nombre",
+        "documento",
+        "completedSimulatorIds",
+        "createdAt",
+        "lastAccessAt"
+      ]
+    },
+    "RegistroEntrada": {
+      "title": "RegistroEntrada",
+      "description": "Bitácora cronológica de cada ingreso del aprendiz a la plataforma vinculado a su fichaId.",
+      "type": "object",
+      "properties": {
+        "registroId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aprendizId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fichaId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "instructorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "documento": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["modal", "evaluacion", "enlace_ficha"]
+        },
+        "enteredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "registroId",
+        "aprendizId",
+        "fichaId",
+        "instructorUid",
+        "nombre",
+        "documento",
+        "origin",
+        "enteredAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/fichas/{fichaCode}": {
+      "schema": { "$ref": "#/entities/Ficha" },
+      "description": "Documento raíz de cada ficha o grupo de formación."
+    },
+    "/fichas/{fichaCode}/aprendices/{aprendizId}": {
+      "schema": { "$ref": "#/entities/Aprendiz" },
+      "description": "Aprendices vinculados a la ficha mediante fichaId (PII restringida al instructor)."
+    },
+    "/fichas/{fichaCode}/registrosEntrada/{registroId}": {
+      "schema": { "$ref": "#/entities/RegistroEntrada" },
+      "description": "Historial cronológico de registros de entrada por ficha (PII restringida al instructor)."
+    },
+    "/fichas/{fichaCode}/checkins/{participantId}": {
+      "schema": { "$ref": "#/entities/ApprenticeCheckin" },
+      "description": "Estado consolidado de participación del aprendiz en la ficha."
+    },
+    "/fichas/{fichaCode}/evaluations/{attemptId}": {
+      "schema": { "$ref": "#/entities/EvaluationAttempt" },
+      "description": "Resultados completos de evaluaciones (con documento PII solo visible al instructor)."
+    },
+    "/fichas/{fichaCode}/leaderboard/{participantId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Podio gamificado público por ficha sin datos personales sensibles."
+    },
+    "/fichas/{fichaCode}/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/LiveVote" },
+      "description": "Votaciones en tiempo real de sensibilización por ficha."
+    },
+    "/fichas/{fichaCode}/reflections/{reflectionId}": {
+      "schema": { "$ref": "#/entities/LiveReflection" },
+      "description": "Aportes en el muro de sensibilización en vivo."
+    }
+  }
+}
